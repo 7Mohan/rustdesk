@@ -1,7 +1,6 @@
 name: Our corner (Windows x64)
 
-# Builds only the Windows x64 app, with the server address and key from the
-# OC_SERVER / OC_KEY repository secrets baked in (see src/our_corner.rs).
+# Builds only the Windows x64 app. Its settings are in src/our_corner.rs.
 on:
   workflow_dispatch:
 
@@ -31,17 +30,6 @@ jobs:
     needs: [generate-bridge, build-topmost-window]
     runs-on: windows-2022
     steps:
-      - name: Check secrets
-        shell: bash
-        env:
-          OC_SERVER: ${{ secrets.OC_SERVER }}
-          OC_KEY: ${{ secrets.OC_KEY }}
-        run: |
-          if [ -z "$OC_SERVER" ] || [ -z "$OC_KEY" ]; then
-            echo "::error::Set both OC_SERVER and OC_KEY repository secrets first."
-            exit 1
-          fi
-
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
@@ -102,9 +90,6 @@ jobs:
         run: $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
 
       - name: Build app
-        env:
-          OC_SERVER: ${{ secrets.OC_SERVER }}
-          OC_KEY: ${{ secrets.OC_KEY }}
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
@@ -125,10 +110,9 @@ jobs:
           mkdir -p ./out
           mv ./target/release/rustdesk-portable-packer.exe "./out/Our corner.exe"
 
-      # The repository is public and the exe carries the server address: keep it only briefly.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: our-corner-windows-x64
           path: ./out
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
